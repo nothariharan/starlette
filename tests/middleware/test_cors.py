@@ -1,3 +1,5 @@
+import pytest
+
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
@@ -625,3 +627,74 @@ def test_cors_vary_origin_with_gzip(test_client_factory: TestClientFactory) -> N
         "Accept-Encoding",
         "Origin",
     }
+
+
+@pytest.mark.parametrize(
+    "origin, allowed",
+    [
+        ("https://api.example.org", True),
+        ("https://my-app.example.org", True),
+        ("https://example.org", False),
+        ("http://api.example.org", False),
+        ("https://api.example.com", False),
+        ("https://exampleXorg", False),
+    ],
+)
+def test_cors_allow_origins_wildcard_subdomain(
+    test_client_factory: TestClientFactory, origin: str, allowed: bool
+) -> None:
+    def homepage(request: Request) -> PlainTextResponse:
+        return PlainTextResponse("Homepage", status_code=200)
+
+    app = Starlette(
+        routes=[Route("/", endpoint=homepage)],
+        middleware=[
+            Middleware(
+                CORSMiddleware,
+                allow_origins=["https://*.example.org", "https://static.example.net"],
+                allow_credentials=True,
+            )
+        ],
+    )
+    client = test_client_factory(app)
+
+    response = client.get("/", headers={"Origin": origin})
+    assert response.status_code == 200
+    if allowed:
+        assert response.headers["access-control-allow-origin"] == origin
+        assert response.headers["access-control-allow-credentials"] == "true"
+    else:
+        assert "access-control-allow-origin" not in response.headers
+
+    preflight = client.options(
+        "/",
+        headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
+    )
+    assert preflight.status_code == (200 if allowed else 400)
+
+
+def test_cors_allow_origins_wildcard_keeps_exact_origins(
+    test_client_factory: TestClientFactory,
+) -> None:
+    def homepage(request: Request) -> PlainTextResponse:
+        return PlainTextResponse("Homepage", status_code=200)
+
+    app = Starlette(
+        routes=[Route("/", endpoint=homepage)],
+        middleware=[
+            Middleware(
+                CORSMiddleware,
+                allow_origins=["https://*.example.org", "https://static.example.net"],
+            )
+        ],
+    )
+    client = test_client_factory(app)
+
+    response = client.get("/", headers={"Origin": "https://static.example.net"})
+    assert response.headers["access-control-allow-origin"] == "https://static.example.net"
+
+
+@pytest.mark.parametrize("origin", ["*.example.org", "https://api.*.example.org", "https://*"])
+def test_cors_allow_origins_invalid_wildcard(origin: str) -> None:
+    with pytest.raises(ValueError, match="Invalid wildcard origin"):
+        CORSMiddleware(app=PlainTextResponse("ok"), allow_origins=[origin])

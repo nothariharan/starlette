@@ -12,6 +12,20 @@ ALL_METHODS = ("DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "QUER
 SAFELISTED_HEADERS = {"Accept", "Accept-Language", "Content-Language", "Content-Type"}
 
 
+def _compile_wildcard_origin(origin: str) -> re.Pattern[str]:
+    """
+    Compile an origin such as "https://*.example.org" into a pattern that
+    accepts any single subdomain label in place of the "*".
+    """
+    scheme, sep, host = origin.partition("://")
+    if not sep or not host.startswith("*.") or "*" in host[2:]:
+        raise ValueError(
+            f"Invalid wildcard origin {origin!r}. Use the form 'https://*.example.org'."
+        )
+    label = r"[a-zA-Z0-9-]+"
+    return re.compile(re.escape(f"{scheme}://") + label + re.escape(host[1:]))
+
+
 class CORSMiddleware:
     def __init__(
         self,
@@ -33,6 +47,9 @@ class CORSMiddleware:
             compiled_allow_origin_regex = re.compile(allow_origin_regex)
 
         allow_all_origins = "*" in allow_origins
+        wildcard_origins = [o for o in allow_origins if "*" in o and o != "*"]
+        allow_origins = [o for o in allow_origins if o not in wildcard_origins]
+        compiled_wildcard_origins = [_compile_wildcard_origin(o) for o in wildcard_origins]
         allow_all_headers = "*" in allow_headers
         preflight_explicit_allow_origin = not allow_all_origins or allow_credentials
 
@@ -70,6 +87,7 @@ class CORSMiddleware:
         self.allow_credentials = allow_credentials
         self.preflight_explicit_allow_origin = preflight_explicit_allow_origin
         self.allow_origin_regex = compiled_allow_origin_regex
+        self.wildcard_origins = compiled_wildcard_origins
         self.allow_private_network = allow_private_network
         self.simple_headers = simple_headers
         self.preflight_headers = preflight_headers
@@ -97,7 +115,10 @@ class CORSMiddleware:
         if self.allow_origin_regex is not None and self.allow_origin_regex.fullmatch(origin):
             return True
 
-        return origin in self.allow_origins
+        if origin in self.allow_origins:
+            return True
+
+        return any(pattern.match(origin) for pattern in self.wildcard_origins)
 
     def preflight_response(self, request_headers: Headers) -> Response:
         requested_origin = request_headers["origin"]
