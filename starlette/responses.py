@@ -210,7 +210,7 @@ class RedirectResponse(Response):
     def __init__(
         self,
         url: str | URL,
-        status_code: int = 307,
+        status_code: int = 302,
         headers: Mapping[str, str] | None = None,
         background: BackgroundTask | None = None,
     ) -> None:
@@ -325,11 +325,7 @@ class FileResponse(Response):
         self.init_headers(headers)
         self.headers.setdefault("accept-ranges", "bytes")
         if self.filename is not None:
-            content_disposition_filename = quote(self.filename)
-            if content_disposition_filename != self.filename:
-                content_disposition = f"{content_disposition_type}; filename*=utf-8''{content_disposition_filename}"
-            else:
-                content_disposition = f'{content_disposition_type}; filename="{self.filename}"'
+            content_disposition = f'{content_disposition_type}; filename="{self.filename}"'
             self.headers.setdefault("content-disposition", content_disposition)
         self.stat_result = stat_result
         if stat_result is not None:
