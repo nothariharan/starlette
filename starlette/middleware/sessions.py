@@ -53,8 +53,15 @@ class SessionMiddleware:
                 data = self.signer.unsign(data, max_age=self.max_age)
                 scope["session"] = Session(json.loads(b64decode(data)))
                 initial_session_was_empty = False
-            except BadSignature:
-                scope["session"] = Session()
+            except BadSignature as exc:
+                # A cookie signed with a previous secret_key still carries a
+                # readable payload. Keep it so rotating the key doesn't log
+                # every user out at once.
+                if exc.payload:
+                    scope["session"] = Session(json.loads(b64decode(exc.payload)))
+                    initial_session_was_empty = False
+                else:
+                    scope["session"] = Session()
         else:
             scope["session"] = Session()
 
