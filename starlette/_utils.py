@@ -59,6 +59,7 @@ def is_async_callable(obj: Any) -> TypeIs[AwaitableCallable[Any]]: ...
 
 
 def is_async_callable(obj: Any) -> Any:
+    """Return True for coroutine functions, including partials and callables with an async __call__."""
     while isinstance(obj, functools.partial):
         obj = obj.func
 
