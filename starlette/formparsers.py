@@ -23,14 +23,9 @@ if TYPE_CHECKING:
     from python_multipart.multipart import MultipartCallbacks, QuerystringCallbacks, parse_options_header
 else:
     try:
-        try:
-            import python_multipart as multipart
-            from python_multipart.exceptions import FormParserError
-            from python_multipart.multipart import parse_options_header
-        except ModuleNotFoundError:  # pragma: no cover
-            import multipart
-            from multipart.exceptions import FormParserError
-            from multipart.multipart import parse_options_header
+        import python_multipart as multipart
+        from python_multipart.exceptions import FormParserError
+        from python_multipart.multipart import parse_options_header
     except ModuleNotFoundError:  # pragma: no cover
         multipart = None
         parse_options_header = None
