@@ -201,6 +201,23 @@ def test_invalid_session_cookie(test_client_factory: TestClientFactory) -> None:
     assert response.json() == {"session": {}}
 
 
+def test_session_survives_secret_key_rotation(test_client_factory: TestClientFactory) -> None:
+    old_app = Starlette(
+        routes=[Route("/update_session", endpoint=update_session, methods=["POST"])],
+        middleware=[Middleware(SessionMiddleware, secret_key="old-key")],
+    )
+    new_app = Starlette(
+        routes=[Route("/view_session", endpoint=view_session)],
+        middleware=[Middleware(SessionMiddleware, secret_key="new-key")],
+    )
+    response = test_client_factory(old_app).post("/update_session", json={"some": "data"})
+    cookie = response.cookies["session"]
+
+    client = test_client_factory(new_app, cookies={"session": cookie})
+    response = client.get("/view_session")
+    assert response.json() == {"session": {"some": "data"}}
+
+
 def test_session_cookie(test_client_factory: TestClientFactory) -> None:
     app = Starlette(
         routes=[
