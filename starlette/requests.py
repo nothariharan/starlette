@@ -287,7 +287,7 @@ class Request(HTTPConnection[StateT]):
                         multipart_parser = MultiPartParser(
                             self.headers,
                             stream,
-                            max_files=max_files,
+                            max_files=max_fields,
                             max_fields=max_fields,
                             max_part_size=max_part_size,
                         )
@@ -326,10 +326,8 @@ class Request(HTTPConnection[StateT]):
         )
 
     async def close(self) -> None:
-        # FormData.close only releases spooled upload files, so schedule it
-        # without blocking the response on it.
         if self._form is not None:  # pragma: no branch
-            self._form.close()
+            await self._form.close()
 
     async def is_disconnected(self) -> bool:
         if not self._is_disconnected:
