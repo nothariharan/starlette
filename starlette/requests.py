@@ -326,8 +326,10 @@ class Request(HTTPConnection[StateT]):
         )
 
     async def close(self) -> None:
+        # FormData.close only releases spooled upload files, so schedule it
+        # without blocking the response on it.
         if self._form is not None:  # pragma: no branch
-            await self._form.close()
+            self._form.close()
 
     async def is_disconnected(self) -> bool:
         if not self._is_disconnected:
