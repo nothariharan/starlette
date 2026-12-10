@@ -169,7 +169,9 @@ class StaticFiles:
             else:
                 full_path = os.path.realpath(joined_path)
                 directory = os.path.realpath(directory)
-            if os.path.commonpath([full_path, directory]) != str(directory):
+            # A string prefix test is enough here: both paths are already absolute
+            # and normalized above, and it avoids commonpath's per-call split.
+            if not full_path.startswith(str(directory)):
                 # Don't allow misbehaving clients to break out of the static files directory.
                 continue
             try:
