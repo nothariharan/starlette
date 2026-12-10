@@ -30,6 +30,7 @@ async def run_until_first_complete(*args: tuple[Callable, dict]) -> None:  # typ
 
 
 async def run_in_threadpool(func: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
+    """Run a synchronous callable in a worker thread and return its result."""
     func = functools.partial(func, *args, **kwargs)
     return await anyio.to_thread.run_sync(func)
 
@@ -39,6 +40,7 @@ class _StopIteration(Exception):
 
 
 def _next(iterator: Iterator[T]) -> T:
+    """Advance a sync iterator, turning StopIteration into _StopIteration."""
     # We can't raise `StopIteration` from within the threadpool iterator
     # and catch it outside that context, so we coerce them into a different
     # exception type.

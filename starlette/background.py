@@ -17,6 +17,7 @@ class BackgroundTask:
         self.is_async = is_async_callable(func)
 
     async def __call__(self) -> None:
+        """Run the task, in a threadpool if the callable is synchronous."""
         if self.is_async:
             await self.func(*self.args, **self.kwargs)
         else:
@@ -28,6 +29,7 @@ class BackgroundTasks(BackgroundTask):
         self.tasks = list(tasks) if tasks else []
 
     def add_task(self, func: Callable[P, Any], *args: P.args, **kwargs: P.kwargs) -> None:
+        """Queue another task to run after the ones already added."""
         task = BackgroundTask(func, *args, **kwargs)
         self.tasks.append(task)
 

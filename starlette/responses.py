@@ -104,9 +104,9 @@ class Response:
     ) -> None:
         cookie: http.cookies.BaseCookie[str] = http.cookies.SimpleCookie()
         cookie[key] = value
-        if max_age is not None:
+        if max_age:
             cookie[key]["max-age"] = max_age
-        if expires is not None:
+        if expires:
             if isinstance(expires, datetime):
                 cookie[key]["expires"] = format_datetime(expires, usegmt=True)
             else:
