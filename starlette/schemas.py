@@ -39,6 +39,7 @@ class BaseSchemaGenerator:
         raise NotImplementedError()  # pragma: no cover
 
     def get_endpoints(self, routes: list[BaseRoute]) -> list[EndpointInfo]:
+        """Collect one EndpointInfo per documented route and HTTP method."""
         """
         Given the routes, yields the following information:
 
@@ -89,6 +90,7 @@ class BaseSchemaGenerator:
         return endpoints_info
 
     def _remove_converter(self, path: str) -> str:
+        """Strip ":converter" suffixes from path parameters, e.g. {id:int} -> {id}."""
         """
         Remove the converter from the path.
         For example, a route like this:
