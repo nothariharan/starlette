@@ -47,9 +47,7 @@ class IntegerConvertor(Convertor[int]):
         return int(value)
 
     def to_string(self, value: int) -> str:
-        value = int(value)
-        assert value >= 0, "Negative integers are not supported"
-        return str(value)
+        return str(int(value))
 
 
 class FloatConvertor(Convertor[float]):

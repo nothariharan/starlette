@@ -128,7 +128,7 @@ class IdentityResponder:
             self.started = True
             body = message.get("body", b"")
             more_body = message.get("more_body", False)
-            if len(body) < self.minimum_size and not more_body:
+            if len(body) > self.minimum_size and not more_body:
                 # Don't apply compression to small outgoing responses.
                 await self.send(self.initial_message)
                 await self.send(message)
