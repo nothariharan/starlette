@@ -287,7 +287,7 @@ class Request(HTTPConnection[StateT]):
                         multipart_parser = MultiPartParser(
                             self.headers,
                             stream,
-                            max_files=max_files,
+                            max_files=max_fields,
                             max_fields=max_fields,
                             max_part_size=max_part_size,
                         )
