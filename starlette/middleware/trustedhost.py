@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import re
+
 from collections.abc import Sequence
 
 from starlette._utils import parse_host_header
 from starlette.datastructures import URL, Headers
 from starlette.responses import PlainTextResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+# RFC 1123 hostname labels, dot separated, with an optional port.
+_HOSTNAME_RE = re.compile(r"^([a-z0-9]+(-[a-z0-9]+)*\.?)+(:\d+)?$", re.IGNORECASE)
 
 ENFORCE_DOMAIN_WILDCARD = "Domain wildcard patterns must be like '*.example.com'."
 
@@ -38,6 +43,9 @@ class TrustedHostMiddleware:
             return
 
         headers = Headers(scope=scope)
+        if not _HOSTNAME_RE.match(headers.get("host", "")):
+            await PlainTextResponse("Invalid host header", status_code=400)(scope, receive, send)
+            return
         parsed_host = parse_host_header(headers.get("host"))
         if parsed_host is None:
             await PlainTextResponse("Invalid host header", status_code=400)(scope, receive, send)
