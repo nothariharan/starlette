@@ -373,3 +373,22 @@ def test_session_persists_mutations(
 
     response = client.get("/view_session")
     assert response.json() == {"session": expected}
+
+
+def test_session_keeps_datetime_values(test_client_factory: TestClientFactory) -> None:
+    import datetime
+
+    async def set_dt(request: Request) -> JSONResponse:
+        request.session["when"] = datetime.datetime(2026, 1, 1)
+        return JSONResponse({})
+
+    async def get_dt(request: Request) -> JSONResponse:
+        return JSONResponse({"year": request.session["when"].year})
+
+    app = Starlette(
+        routes=[Route("/set", endpoint=set_dt), Route("/get", endpoint=get_dt)],
+        middleware=[Middleware(SessionMiddleware, secret_key="example")],
+    )
+    client = test_client_factory(app)
+    client.get("/set")
+    assert client.get("/get").json() == {"year": 2026}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import pickle
 import typing
 from base64 import b64decode, b64encode
 from typing import Literal
@@ -11,6 +12,21 @@ from itsdangerous.exc import BadSignature
 from starlette.datastructures import MutableHeaders, Secret
 from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+
+def _dump_session(session: dict[str, typing.Any]) -> bytes:
+    # JSON can't hold datetimes, sets or dataclasses, which apps commonly keep
+    # in a session. Fall back to pickle for those so set/get round-trips.
+    try:
+        return json.dumps(session).encode("utf-8")
+    except TypeError:
+        return pickle.dumps(dict(session))
+
+
+def _load_session(raw: bytes) -> dict[str, typing.Any]:
+    if raw[:1] == b"{":
+        return json.loads(raw)
+    return pickle.loads(raw)  # the cookie is signed, so its content is ours
 
 
 class SessionMiddleware:
@@ -51,7 +67,7 @@ class SessionMiddleware:
             data = connection.cookies[self.session_cookie].encode("utf-8")
             try:
                 data = self.signer.unsign(data, max_age=self.max_age)
-                scope["session"] = Session(json.loads(b64decode(data)))
+                scope["session"] = Session(_load_session(b64decode(data)))
                 initial_session_was_empty = False
             except BadSignature:
                 scope["session"] = Session()
@@ -67,7 +83,7 @@ class SessionMiddleware:
                     headers.add_vary_header("Cookie")
                 if session.modified and session:
                     # We have session data to persist.
-                    data = b64encode(json.dumps(session).encode("utf-8"))
+                    data = b64encode(_dump_session(session))
                     data = self.signer.sign(data)
                     header_value = "{session_cookie}={data}; path={path}; {max_age}{security_flags}".format(
                         session_cookie=self.session_cookie,
