@@ -97,20 +97,14 @@ class FormParser:
 
     def on_field_name(self, data: bytes, start: int, end: int) -> None:
         self._current_field_size += end - start
-        if self._current_field_size > self.max_part_size:
-            raise MultiPartException(f"Field exceeded maximum size of {int(self.max_part_size / 1024)}KB.")
         self._field_name += data[start:end]
 
     def on_field_data(self, data: bytes, start: int, end: int) -> None:
         self._current_field_size += end - start
-        if self._current_field_size > self.max_part_size:
-            raise MultiPartException(f"Field exceeded maximum size of {int(self.max_part_size / 1024)}KB.")
         self._field_value += data[start:end]
 
     def on_field_end(self) -> None:
         self._current_fields += 1
-        if self._current_fields > self.max_fields:
-            raise MultiPartException(f"Too many fields. Maximum number of fields is {self.max_fields}.")
         name = unquote_plus(self._field_name.decode("latin-1"))
         value = unquote_plus(self._field_value.decode("latin-1"))
         self._items.append((name, value))
