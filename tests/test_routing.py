@@ -1264,3 +1264,10 @@ def test_host_routing_is_case_insensitive(test_client_factory: TestClientFactory
     response = test_client_factory(router).get("/", headers={"host": "Sub.example.ORG"})
     assert response.status_code == 200
     assert response.text == "sub"
+
+
+def test_route_path_changed_after_creation() -> None:
+    route = Route("/users", endpoint=lambda request: PlainTextResponse("ok"))
+    route.path = "/v2/users"
+    client = TestClient(Router([route]))
+    assert client.get("/v2/users").text == "ok"

@@ -252,6 +252,9 @@ class Route(BaseRoute):
         path_params: dict[str, Any]
         if scope["type"] == "http":
             route_path = get_route_path(scope)
+            # Recompile from `self.path` so a path changed after construction
+            # (for example a prefix applied at startup) is honoured.
+            self.path_regex, self.path_format, self.param_convertors = compile_path(self.path)
             match = self.path_regex.match(route_path)
             if match:
                 matched_params = match.groupdict()
