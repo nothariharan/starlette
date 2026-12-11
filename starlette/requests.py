@@ -148,6 +148,13 @@ class HTTPConnection(Mapping[str, Any], Generic[StateT]):
         return path_params
 
     @property
+    def languages(self) -> list[str]:
+        """Languages from the Accept-Language header, most preferred first."""
+        from starlette._accept_language import parse_accept_language
+
+        return [lang for lang, _ in parse_accept_language(self.headers.get("accept-language", ""))]
+
+    @property
     def cookies(self) -> dict[str, str]:
         if not hasattr(self, "_cookies"):
             cookies: dict[str, str] = {}

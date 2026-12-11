@@ -711,3 +711,8 @@ def test_request_url_starlette_context(test_client_factory: TestClientFactory) -
     client = test_client_factory(app)
     client.get("/home")
     assert url_for == URL("http://testserver/home")
+
+
+def test_request_languages() -> None:
+    scope = {"type": "http", "headers": [(b"accept-language", b"fr-CH, fr;q=0.9, en;q=0.8, *;q=0.5")]}
+    assert Request(scope).languages == ["fr-ch", "fr", "en", "*"]
