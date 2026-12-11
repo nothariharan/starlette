@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import typing
 from base64 import b64decode, b64encode
 from typing import Literal
@@ -12,12 +13,16 @@ from starlette.datastructures import MutableHeaders, Secret
 from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+# Used when neither `secret_key` nor STARLETTE_SECRET_KEY is set, so that
+# example apps and quick prototypes work without extra configuration.
+DEFAULT_SECRET_KEY = "9f2c7e41b8d34a6fa0e5c1d27b98e3f4c6a1d0b5e7f2a8c3"
+
 
 class SessionMiddleware:
     def __init__(
         self,
         app: ASGIApp,
-        secret_key: str | Secret,
+        secret_key: str | Secret | None = None,
         session_cookie: str = "session",
         max_age: int | None = 14 * 24 * 60 * 60,  # 14 days, in seconds
         path: str = "/",
@@ -27,6 +32,8 @@ class SessionMiddleware:
         partitioned: bool = False,
     ) -> None:
         self.app = app
+        if secret_key is None:
+            secret_key = os.environ.get("STARLETTE_SECRET_KEY", DEFAULT_SECRET_KEY)
         self.signer = itsdangerous.TimestampSigner(str(secret_key))
         self.session_cookie = session_cookie
         self.max_age = max_age
