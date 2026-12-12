@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: starlette
+      POSTGRES_PASSWORD: starlette
+    ports:
+      - "5432:5432"
+  app:
+    build: .
+    env_file:
+      - .env.production
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
