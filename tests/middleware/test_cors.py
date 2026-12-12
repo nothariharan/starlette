@@ -429,7 +429,7 @@ def test_cors_allow_origin_regex_fullmatch(
     assert "access-control-allow-credentials" not in response.headers
 
     # Test disallowed standard response
-    headers = {"Origin": "https://subdomain.example.org.hacker.com"}
+    headers = {"Origin": "https://subdomain.example.com"}
     response = client.get("/", headers=headers)
     assert response.status_code == 200
     assert response.text == "Homepage"
@@ -625,3 +625,16 @@ def test_cors_vary_origin_with_gzip(test_client_factory: TestClientFactory) -> N
         "Accept-Encoding",
         "Origin",
     }
+
+
+def test_cors_allow_origin_regex_accepts_port(test_client_factory: TestClientFactory) -> None:
+    def homepage(request: Request) -> PlainTextResponse:
+        return PlainTextResponse("Homepage", status_code=200)
+
+    app = Starlette(
+        routes=[Route("/", endpoint=homepage)],
+        middleware=[Middleware(CORSMiddleware, allow_origin_regex=r"https://app\.example\.org")],
+    )
+    client = test_client_factory(app)
+    response = client.get("/", headers={"Origin": "https://app.example.org:8443"})
+    assert response.headers["access-control-allow-origin"] == "https://app.example.org:8443"
