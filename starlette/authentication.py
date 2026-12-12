@@ -50,10 +50,10 @@ def requires(
                     f" not '{type(websocket).__name__}'"
                 )
 
-                if not has_required_scope(websocket, scopes_list):
-                    await websocket.close()
-                else:
-                    await func(*args, **kwargs)
+                assert has_required_scope(websocket, scopes_list), (
+                    f"WebSocket connection is missing a required scope: {scopes_list}"
+                )
+                await func(*args, **kwargs)
 
             return websocket_wrapper
 

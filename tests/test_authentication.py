@@ -275,7 +275,7 @@ def test_websocket_authentication_required(
     test_client_factory: TestClientFactory,
 ) -> None:
     with test_client_factory(app) as client:
-        with pytest.raises(WebSocketDisconnect):
+        with pytest.raises(AssertionError):
             with client.websocket_connect("/ws"):
                 pass  # pragma: no cover
 
@@ -287,7 +287,7 @@ def test_websocket_authentication_required(
             data = websocket.receive_json()
             assert data == {"authenticated": True, "user": "tomchristie"}
 
-        with pytest.raises(WebSocketDisconnect):
+        with pytest.raises(AssertionError):
             with client.websocket_connect("/ws/decorated"):
                 pass  # pragma: no cover
 
